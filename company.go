@@ -851,6 +851,8 @@ type CompanyGetDetailsV1ResponseRepresentation struct {
 	Authority string `json:"authority" api:"required"`
 	// Structured facts read from `authority`. Null when none are stated.
 	AuthorityDetail CompanyGetDetailsV1ResponseRepresentationAuthorityDetail `json:"authority_detail" api:"required"`
+	// Date the current `authority` took effect. Null when `authority` is null.
+	AuthoritySince time.Time `json:"authority_since" api:"required" format:"date"`
 	// Date when this representative role ended (if applicable). Format: ISO 8601
 	// (YYYY-MM-DD) Example: "2022-01-01"
 	EndDate time.Time `json:"end_date" api:"required" format:"date"`
@@ -879,6 +881,7 @@ type CompanyGetDetailsV1ResponseRepresentation struct {
 		ID              respjson.Field
 		Authority       respjson.Field
 		AuthorityDetail respjson.Field
+		AuthoritySince  respjson.Field
 		EndDate         respjson.Field
 		Name            respjson.Field
 		Role            respjson.Field

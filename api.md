@@ -102,8 +102,14 @@ Methods:
 
 # Transparenzregister
 
+Response Types:
+
+- <a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2">openregister</a>.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterListCredentialsV1Response">TransparenzregisterListCredentialsV1Response</a>
+
 Methods:
 
+- <code title="delete /v1/transparenzregister/credentials/{name}">client.Transparenzregister.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterService.DeleteCredentialsV1">DeleteCredentialsV1</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, name <a href="https://pkg.go.dev/builtin#string">string</a>) <a href="https://pkg.go.dev/builtin#error">error</a></code>
+- <code title="get /v1/transparenzregister/credentials">client.Transparenzregister.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterService.ListCredentialsV1">ListCredentialsV1</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>) (\*<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2">openregister</a>.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterListCredentialsV1Response">TransparenzregisterListCredentialsV1Response</a>, <a href="https://pkg.go.dev/builtin#error">error</a>)</code>
 - <code title="post /v1/transparenzregister/credentials">client.Transparenzregister.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterService.SetCredentialsV1">SetCredentialsV1</a>(ctx <a href="https://pkg.go.dev/context">context</a>.<a href="https://pkg.go.dev/context#Context">Context</a>, body <a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2">openregister</a>.<a href="https://pkg.go.dev/github.com/oregister/openregister-go/v2#TransparenzregisterSetCredentialsV1Params">TransparenzregisterSetCredentialsV1Params</a>) <a href="https://pkg.go.dev/builtin#error">error</a></code>
 
 ## Extract
