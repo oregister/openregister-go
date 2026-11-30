@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.13.0](https://github.com/oregister/openregister-go/compare/v2.12.0...v2.13.0) (2026-11-30)
+
+
+### Features
+
+* list and delete Transparenzregister credentials, add authority_since to representatives ([#42](https://github.com/oregister/openregister-go/issues/42)) ([faa3477](https://github.com/oregister/openregister-go/commit/faa347763a6b9697d2bff64eb4147d859c6965af))
+
 ## [2.12.0](https://github.com/oregister/openregister-go/compare/v2.11.0...v2.12.0) (2026-11-05)
 
 
