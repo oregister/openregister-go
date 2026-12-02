@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.14.0](https://github.com/oregister/openregister-go/compare/v2.13.0...v2.14.0) (2026-12-02)
+
+
+### Features
+
+* add Transparenzregister jobs ([#44](https://github.com/oregister/openregister-go/issues/44)) ([0dc1698](https://github.com/oregister/openregister-go/commit/0dc16987568746e3f3261682586bb047484030f1))
+
 ## [2.13.0](https://github.com/oregister/openregister-go/compare/v2.12.0...v2.13.0) (2026-11-30)
 
 
