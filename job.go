@@ -48,6 +48,12 @@ func NewJobService(opts ...option.RequestOption) (r JobService) {
 //     `GET /v1/company/{company_id}/owners?realtime=true`.
 //   - `document`: fetches one document, like `GET /v1/document`. Requires
 //     `document_category`.
+//   - `transparenzregister`: orders the company's Transparenzregister extract with
+//     your stored credentials, like `POST /v1/transparenzregister/extracts` followed
+//     by polling `GET /v1/transparenzregister/extracts/{extract_id}`. Takes
+//     `credential_name` (default `default`); `sandbox` uses the Transparenzregister
+//     test environment and its fixed test company. The Transparenzregister charges
+//     its fee to your account when the documents are ordered.
 //
 // Follow a job either way, or both:
 //
@@ -60,7 +66,8 @@ func NewJobService(opts ...option.RequestOption) (r JobService) {
 //
 // Jobs are available on paid plans. A completed job costs what the same request
 // with `realtime=true` costs: 20 credits for `company` and `owners`, 10 for
-// `document`. Failed jobs and polling are free.
+// `document`, and 25 for `transparenzregister` like an extract order (`sandbox`
+// jobs are free). Failed jobs and polling are free.
 func (r *JobService) NewV1(ctx context.Context, body JobNewV1Params, opts ...option.RequestOption) (res *Job, err error) {
 	opts = slices.Concat(r.Options, opts)
 	path := "v1/jobs"
@@ -77,6 +84,9 @@ func (r *JobService) NewV1(ctx context.Context, body JobNewV1Params, opts ...opt
 //     `GET /v1/company/{company_id}`.
 //   - `owners` jobs return `results.owners`, the same as
 //     `GET /v1/company/{company_id}/owners`.
+//   - `transparenzregister` jobs return `results.transparenzregister`, the same as
+//     `GET /v1/transparenzregister/extracts/{extract_id}`; the extract stays
+//     available there by its `id`.
 //
 // Results are returned for 12 hours after the job finished (`expires_at`); after
 // that, `results` is null and the regular endpoints serve the data.
@@ -107,17 +117,22 @@ type Job struct {
 	FinishedAt time.Time `json:"finished_at" api:"required" format:"date-time"`
 	// Why a failed job failed:
 	//
-	// - `not_available`: the register holds no such document for this company.
-	// - `timeout`: the Handelsregister did not answer in time; try again later.
-	// - `internal_error`: any other failure.
+	//   - `not_available`: the register holds no such document for this company, or the
+	//     Transparenzregister has no entry for it.
+	//   - `timeout`: the Handelsregister or the Transparenzregister did not answer in
+	//     time; try again later.
+	//   - `forbidden`: the Transparenzregister rejected the credentials, or they were
+	//     deleted before the job used them.
+	//   - `ambiguous`: several Transparenzregister entries matched the company.
+	//   - `internal_error`: any other failure.
 	//
-	// Any of "not_available", "timeout", "internal_error".
+	// Any of "not_available", "timeout", "forbidden", "ambiguous", "internal_error".
 	Reason JobReason `json:"reason" api:"required"`
 	// The result of a completed job. Only the field of the job's type is set.
 	Results JobResults `json:"results" api:"required"`
 	// Any of "pending", "completed", "failed".
 	Status JobStatus `json:"status" api:"required"`
-	// Any of "company", "owners", "document".
+	// Any of "company", "owners", "document", "transparenzregister".
 	Type JobType `json:"type" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
@@ -144,14 +159,21 @@ func (r *Job) UnmarshalJSON(data []byte) error {
 
 // Why a failed job failed:
 //
-// - `not_available`: the register holds no such document for this company.
-// - `timeout`: the Handelsregister did not answer in time; try again later.
-// - `internal_error`: any other failure.
+//   - `not_available`: the register holds no such document for this company, or the
+//     Transparenzregister has no entry for it.
+//   - `timeout`: the Handelsregister or the Transparenzregister did not answer in
+//     time; try again later.
+//   - `forbidden`: the Transparenzregister rejected the credentials, or they were
+//     deleted before the job used them.
+//   - `ambiguous`: several Transparenzregister entries matched the company.
+//   - `internal_error`: any other failure.
 type JobReason string
 
 const (
 	JobReasonNotAvailable  JobReason = "not_available"
 	JobReasonTimeout       JobReason = "timeout"
+	JobReasonForbidden     JobReason = "forbidden"
+	JobReasonAmbiguous     JobReason = "ambiguous"
 	JobReasonInternalError JobReason = "internal_error"
 )
 
@@ -163,13 +185,17 @@ type JobResults struct {
 	Document JobResultsDocument `json:"document" api:"required"`
 	// The refreshed owners of an `owners` job.
 	Owners CompanyGetOwnersV1Response `json:"owners" api:"required"`
+	// Transparenzregister extract resource including processing state, parsed report,
+	// and downloadable documents.
+	Transparenzregister TransparenzregisterExtract `json:"transparenzregister" api:"required"`
 	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
 	JSON struct {
-		Company     respjson.Field
-		Document    respjson.Field
-		Owners      respjson.Field
-		ExtraFields map[string]respjson.Field
-		raw         string
+		Company             respjson.Field
+		Document            respjson.Field
+		Owners              respjson.Field
+		Transparenzregister respjson.Field
+		ExtraFields         map[string]respjson.Field
+		raw                 string
 	} `json:"-"`
 }
 
@@ -223,16 +249,22 @@ const (
 type JobType string
 
 const (
-	JobTypeCompany  JobType = "company"
-	JobTypeOwners   JobType = "owners"
-	JobTypeDocument JobType = "document"
+	JobTypeCompany             JobType = "company"
+	JobTypeOwners              JobType = "owners"
+	JobTypeDocument            JobType = "document"
+	JobTypeTransparenzregister JobType = "transparenzregister"
 )
 
 type JobNewV1Params struct {
 	// Unique company identifier. Example: DE-HRB-F1103-267645
 	CompanyID string `json:"company_id" api:"required"`
-	// Any of "company", "owners", "document".
+	// Any of "company", "owners", "document", "transparenzregister".
 	Type JobType `json:"type,omitzero" api:"required"`
+	// Name of the stored Transparenzregister credentials a `transparenzregister` job
+	// orders with, as stored with `POST /v1/transparenzregister/credentials`. Defaults
+	// to `default`; `sandbox` uses the Transparenzregister test environment. Only
+	// allowed for `transparenzregister` jobs. Example: default
+	CredentialName param.Opt[string] `json:"credential_name,omitzero"`
 	// Any of "current_printout", "chronological_printout", "historical_printout",
 	// "structured_information", "shareholder_list", "articles_of_association".
 	DocumentCategory JobDocumentCategory `json:"document_category,omitzero"`

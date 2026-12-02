@@ -29,6 +29,7 @@ func TestJobNewV1WithOptionalParams(t *testing.T) {
 	_, err := client.Job.NewV1(context.TODO(), openregister.JobNewV1Params{
 		CompanyID:        "company_id",
 		Type:             openregister.JobTypeCompany,
+		CredentialName:   openregister.String("credential_name"),
 		DocumentCategory: openregister.JobDocumentCategoryCurrentPrintout,
 	})
 	if err != nil {
