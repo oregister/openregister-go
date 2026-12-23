@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.15.0](https://github.com/oregister/openregister-go/compare/v2.14.0...v2.15.0) (2026-12-23)
+
+
+### Features
+
+* add company matching ([#46](https://github.com/oregister/openregister-go/issues/46)) ([3a919af](https://github.com/oregister/openregister-go/commit/3a919af56c0be4c1a998708292d425a974ea8724))
+
 ## [2.14.0](https://github.com/oregister/openregister-go/compare/v2.13.0...v2.14.0) (2026-12-02)
 
 
