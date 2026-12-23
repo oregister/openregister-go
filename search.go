@@ -76,6 +76,14 @@ func (r *SearchService) LookupCompanyByURL(ctx context.Context, query SearchLook
 	return res, err
 }
 
+// Match a company
+func (r *SearchService) MatchCompanyV1(ctx context.Context, body SearchMatchCompanyV1Params, opts ...option.RequestOption) (res *SearchMatchCompanyV1Response, err error) {
+	opts = slices.Concat(r.Options, opts)
+	path := "v1/resolve/company"
+	err = requestconfig.ExecuteNewRequest(ctx, http.MethodPost, path, body, &res, opts...)
+	return res, err
+}
+
 // Legal form of the company. Common German legal forms:
 //
 // - gmbh: Gesellschaft mit beschränkter Haftung (Limited Liability Company)
@@ -484,6 +492,45 @@ func (r *SearchLookupCompanyByURLResponse) UnmarshalJSON(data []byte) error {
 	return apijson.UnmarshalRoot(data, r)
 }
 
+type SearchMatchCompanyV1Response struct {
+	// True when the first result is a confident, unambiguous match that can be
+	// accepted automatically.
+	Resolved bool `json:"resolved" api:"required"`
+	// Candidate companies sorted by score, highest first.
+	Results []SearchMatchCompanyV1ResponseResult `json:"results" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Resolved    respjson.Field
+		Results     respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+}
+
+// Returns the unmodified JSON received from the API
+func (r SearchMatchCompanyV1Response) RawJSON() string { return r.JSON.raw }
+func (r *SearchMatchCompanyV1Response) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+type SearchMatchCompanyV1ResponseResult struct {
+	// How well the details you sent fit this company, between 0 and 1. Example: 0.96
+	Score float64 `json:"score" api:"required"`
+	// JSON contains metadata for fields, check presence with [respjson.Field.Valid].
+	JSON struct {
+		Score       respjson.Field
+		ExtraFields map[string]respjson.Field
+		raw         string
+	} `json:"-"`
+	CompanySearchResponseItem
+}
+
+// Returns the unmodified JSON received from the API
+func (r SearchMatchCompanyV1ResponseResult) RawJSON() string { return r.JSON.raw }
+func (r *SearchMatchCompanyV1ResponseResult) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
 type SearchAutocompleteCompaniesV1Params struct {
 	// Text search query to find companies by name. Example: "Descartes Technologies
 	// UG"
@@ -690,4 +737,96 @@ func (r SearchLookupCompanyByURLParams) URLQuery() (v url.Values, err error) {
 		ArrayFormat:  apiquery.ArrayQueryFormatComma,
 		NestedFormat: apiquery.NestedQueryFormatBrackets,
 	})
+}
+
+type SearchMatchCompanyV1Params struct {
+	// City of the registered seat (Sitz). Defaults to the address city. Example:
+	// "Hamburg"
+	City param.Opt[string] `json:"city,omitzero"`
+	// Legal Entity Identifier. Example: "529900G3SW56SHYNPR95"
+	Lei param.Opt[string] `json:"lei,omitzero"`
+	// Company name as known to you. Legal form suffixes and spelling variants are
+	// tolerated. Example: "Mueller Maschinenbau GmbH"
+	Name param.Opt[string] `json:"name,omitzero"`
+	// VAT identification number. Example: "DE123456789"
+	VatID param.Opt[string] `json:"vat_id,omitzero"`
+	// Address as known to you, as one line of text or as separate parts.
+	Address SearchMatchCompanyV1ParamsAddress `json:"address,omitzero"`
+	// How results are returned.
+	Options SearchMatchCompanyV1ParamsOptions `json:"options,omitzero"`
+	// Register information as known to you, as one line of text or as separate parts.
+	Register SearchMatchCompanyV1ParamsRegister `json:"register,omitzero"`
+	paramObj
+}
+
+func (r SearchMatchCompanyV1Params) MarshalJSON() (data []byte, err error) {
+	type shadow SearchMatchCompanyV1Params
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *SearchMatchCompanyV1Params) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Address as known to you, as one line of text or as separate parts.
+type SearchMatchCompanyV1ParamsAddress struct {
+	// City or locality name. Example: "Berlin"
+	City param.Opt[string] `json:"city,omitzero"`
+	// Street name and number. Example: "Musterstraße 1"
+	Street param.Opt[string] `json:"street,omitzero"`
+	// Address as one line, split into street, postal code and city. The separate parts
+	// below take precedence over what is parsed. Example: "Musterstraße 1, 10117
+	// Berlin"
+	Text param.Opt[string] `json:"text,omitzero"`
+	// Postal or ZIP code. Example: "10117"
+	Zip param.Opt[string] `json:"zip,omitzero"`
+	paramObj
+}
+
+func (r SearchMatchCompanyV1ParamsAddress) MarshalJSON() (data []byte, err error) {
+	type shadow SearchMatchCompanyV1ParamsAddress
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *SearchMatchCompanyV1ParamsAddress) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// How results are returned.
+type SearchMatchCompanyV1ParamsOptions struct {
+	// Maximum number of candidates to return. Defaults to 5, maximum 20.
+	Limit param.Opt[int64] `json:"limit,omitzero"`
+	paramObj
+}
+
+func (r SearchMatchCompanyV1ParamsOptions) MarshalJSON() (data []byte, err error) {
+	type shadow SearchMatchCompanyV1ParamsOptions
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *SearchMatchCompanyV1ParamsOptions) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
+}
+
+// Register information as known to you, as one line of text or as separate parts.
+type SearchMatchCompanyV1ParamsRegister struct {
+	// Court where the company is registered. Official names, common abbreviations and
+	// aliases are accepted. Example: "Charlottenburg" for "Berlin (Charlottenburg)"
+	Court param.Opt[string] `json:"court,omitzero"`
+	// Registration number in the company register. Leading zeros are ignored. Example:
+	// "267645"
+	Number param.Opt[string] `json:"number,omitzero"`
+	// Register reference as printed on documents. Example: "Amtsgericht München HRB
+	// 123456" or "HRB 1200 B"
+	Text param.Opt[string] `json:"text,omitzero"`
+	// Type of company register. Example: "HRB" for Commercial Register B
+	//
+	// Any of "HRB", "HRA", "PR", "GnR", "VR".
+	Type CompanyRegisterType `json:"type,omitzero"`
+	paramObj
+}
+
+func (r SearchMatchCompanyV1ParamsRegister) MarshalJSON() (data []byte, err error) {
+	type shadow SearchMatchCompanyV1ParamsRegister
+	return param.MarshalObject(r, (*shadow)(&r))
+}
+func (r *SearchMatchCompanyV1ParamsRegister) UnmarshalJSON(data []byte) error {
+	return apijson.UnmarshalRoot(data, r)
 }
